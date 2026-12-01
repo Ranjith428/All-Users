@@ -1,6 +1,4 @@
-<div class="min-h-screen w-full overflow-hidden bg-white">
-
-  
+<div class="min-h-screen w-full overflow-hidden bg-white font-['DM_Sans',sans-serif] text-[#3d3d3d]">
 
   <!-- Banner -->
   <section class="relative flex min-h-[205px] items-center overflow-visible bg-[#7889e8] px-8 md:min-h-[207px] md:px-10 lg:px-9">
@@ -10,21 +8,21 @@
     </h1>
 
     <!-- Illustration -->
- <img
-  src="/imgcomponent/accept-terms/rafiki.png"
-  alt="Terms and Conditions Illustration"
-  class="absolute bottom-[-50px] right-[4%] z-20 block h-[220px] w-[250px] object-contain sm:h-[260px] sm:w-[290px] md:h-[290px] md:w-[340px] lg:right-[5%] lg:h-[315px] lg:w-[380px]"
-/>
+    <img
+      src="/imgcomponent/accept-terms/rafiki.png"
+      alt="Terms and Conditions Illustration"
+      class="absolute bottom-[-50px] right-[4%] z-20 block h-[220px] w-[250px] object-contain sm:h-[260px] sm:w-[290px] md:h-[290px] md:w-[340px] lg:right-[5%] lg:h-[315px] lg:w-[380px]"
+    />
   </section>
 
   <!-- Terms Content -->
   <main class="mx-auto w-full max-w-[1440px] px-7 pb-12 pt-10 md:px-12 lg:px-[54px]">
 
-    <p class="mb-6 text-[13px] leading-[30px] text-[#555555] md:text-[14px]">
-      Welcome to Vativa Designs and Development. By accessing or using our website and services, you agree to comply with and be bound by the following terms and conditions. Our services are designed to support e-learning content development, LMS implementation, and digital training solutions, and you agree to use them only for lawful purposes and in a manner that does not infringe on the rights of others.
+    <p class="mb-6 text-[14px] leading-[1.6] text-[#515151] sm:text-[18px] lg:text-[20px]">
+      Welcome to Vativa Designs and Development. By accessing or using our website and services, you agree to comply with and be bound by the following terms and conditions. Our services are designed to support eLearning content development, LMS implementation, and digital training solutions, and you agree to use them only for lawful purposes and in a manner that does not infringe on the rights of others.
     </p>
 
-    <ul class="list-disc space-y-6 pl-4 text-[13px] leading-[25px] text-[#555555] md:space-y-6 md:text-[14px] md:leading-[27px]">
+    <ul class="list-disc space-y-6 pl-4 text-[14px] leading-[1.6] text-[#4d4d4d] sm:text-[18px] lg:text-[20px]">
       <li *ngFor="let term of terms">
         {{ term }}
       </li>
@@ -32,3 +30,4 @@
 
   </main>
 
+</div>

@@ -24,35 +24,35 @@
       <a class="rounded-full px-5 py-2 transition-colors hover:text-[#6279e7]" routerLink="/contact-us" routerLinkActive="text-[#6279e7]">Contact Us</a>
     </nav>
 
- <div class="hidden shrink-0 items-center gap-2 md:flex">
+    <div class="hidden shrink-0 items-center gap-2 md:flex">
 
-  <!-- Ready For Your Queries - First Position -->
-  <a
-    href="https://zcal.co/lms-support"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="inline-flex h-[46px] items-center justify-center whitespace-nowrap rounded-full bg-[#5268d4] px-4 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#455bc2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6079e8] lg:px-6"
-  >
-    Ready For Your Queries
-  </a>
+      <!-- Get in Touch - First Position -->
+      <a
+        href="https://zcal.co/lms-support"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex h-[46px] items-center justify-center whitespace-nowrap rounded-full bg-[#5268d4] px-4 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#455bc2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6079e8] lg:px-6"
+      >
+        Get in Touch
+      </a>
 
-    <!-- Login -->
-  <a
-    class="inline-flex h-[46px] w-[100px] items-center justify-center whitespace-nowrap rounded-full border border-[#5268d4] px-4 text-xs font-medium text-[#5268d4] shadow-sm transition-colors hover:bg-[#f4f6ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6079e8]"
-    routerLink="/auth"
-    [queryParams]="{ view: 'login' }"
-  >
-    Login
-  </a>
+      <!-- Login -->
+      <a
+        class="inline-flex h-[46px] w-[100px] items-center justify-center whitespace-nowrap rounded-full border border-[#5268d4] px-4 text-xs font-medium text-[#5268d4] shadow-sm transition-colors hover:bg-[#f4f6ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6079e8]"
+        routerLink="/auth"
+        [queryParams]="{ view: 'login' }"
+      >
+        Login
+      </a>
 
-  <!-- Sign Up -->
-  <a
-    class="inline-flex h-[46px] w-[100px] items-center justify-center whitespace-nowrap rounded-full border border-[#5268d4] px-4 text-xs font-medium text-[#5268d4] shadow-sm transition-colors hover:bg-[#f4f6ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6079e8]"
-    routerLink="/auth"
-  >
-    Sign Up
-  </a>
-</div>
+      <!-- Sign Up -->
+      <a
+        class="inline-flex h-[46px] w-[100px] items-center justify-center whitespace-nowrap rounded-full border border-[#5268d4] px-4 text-xs font-medium text-[#5268d4] shadow-sm transition-colors hover:bg-[#f4f6ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6079e8]"
+        routerLink="/auth"
+      >
+        Sign Up
+      </a>
+    </div>
 
     <button
       class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#e7e7e7] text-[#4f4f4f] transition-colors hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6079e8] md:hidden"
@@ -71,26 +71,23 @@
         class="absolute inset-x-5 top-full flex flex-col gap-1 rounded-2xl border border-[#ededed] bg-white p-3 text-sm shadow-lg md:hidden"
         aria-label="Mobile navigation"
       >
-               <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/vativa-home" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Home</a>
+        <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/vativa-home" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Home</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/about-us" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">About Us</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/vativa-home" fragment="services" (click)="closeMenu()">Our Service</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/plans" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Plans</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/contact-us" routerLinkActive="text-[#4f62c8]" (click)="closeMenu()">Contact Us</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/auth" [queryParams]="{ view: 'login' }" (click)="closeMenu()">Login</a>
         <a class="rounded-xl px-4 py-3 hover:bg-[#f7f7f7]" routerLink="/auth" (click)="closeMenu()">Sign Up</a>
-   <a
-  href="https://zcal.co/lms-support"
-  target="_blank"
-  rel="noopener noreferrer"
-  class="rounded-xl bg-[#5268d4] px-4 py-3 text-center text-white"
-  (click)="closeMenu()"
->
-  Ready For Your Queries
-</a>
+        <a
+          href="https://zcal.co/lms-support"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-xl bg-[#5268d4] px-4 py-3 text-center text-white"
+          (click)="closeMenu()"
+        >
+          Get in Touch
+        </a>
       </nav>
     }
 
-   
- 
   </header>
-  

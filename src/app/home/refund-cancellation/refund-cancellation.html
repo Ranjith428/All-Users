@@ -1,13 +1,10 @@
-
-<div class="min-h-screen w-full overflow-hidden rounded-[24px] bg-white font-sans text-[#555555]">
-
-  
+<div class="min-h-screen w-full overflow-hidden rounded-[24px] bg-white font-['DM_Sans',sans-serif] text-[#3d3d3d]">
 
   <!-- BANNER -->
   <section class="relative flex min-h-[170px] items-center overflow-visible bg-[#7889e8] px-8 md:min-h-[170px] md:px-10 lg:px-[7%]">
 
     <h1 class="relative z-10 max-w-[570px] text-4xl font-bold leading-tight text-white md:text-5xl lg:text-[43px]">
-      Refund And<br class="hidden sm:block" /> Cancellation Policy
+      Refund &amp;<br class="hidden sm:block" /> Cancellation Policy
     </h1>
 
     <!-- REFUND ILLUSTRATION -->
@@ -22,20 +19,20 @@
   <!-- POLICY CONTENT -->
   <main class="mx-auto w-full max-w-[1440px] px-7 pb-12 pt-6 md:px-12 lg:px-[6.5%]">
 
-    <p class="mb-4 max-w-[900px] text-[12px] leading-[27px] text-[#555555] md:text-[13px]">
-      At Vativa Designs and Development, we are committed to delivering high-quality e-learning solutions while maintaining transparency and fairness in all client engagements. This policy outlines the terms related to cancellations, refunds, revisions, and project changes.
+    <p class="mb-6 max-w-[900px] text-[14px] leading-[1.6] text-[#515151] sm:text-[18px] lg:text-[20px]">
+      At Vativa Designs and Development, we are committed to delivering high-quality eLearning solutions while maintaining transparency and fairness in all client engagements. This policy outlines the terms related to cancellations, refunds, revisions, and project changes.
     </p>
 
-    <div class="space-y-2">
+    <div class="space-y-6">
 
       <!-- POLICY SECTIONS -->
       <section *ngFor="let section of sections">
 
-        <h2 class="mb-1 text-[12px] font-semibold text-[#7185e8] md:text-[13px]">
+        <h2 class="mb-2 text-[18px] font-medium leading-tight text-[#5f69ea] lg:text-[clamp(22px,2.4vw,32px)]">
           {{ section.heading }}
         </h2>
 
-        <ul class="list-disc space-y-1 pl-[18px] text-[11px] leading-[23px] text-[#555555] md:text-[12px] md:leading-[25px]">
+        <ul class="list-disc space-y-1 pl-[18px] text-[14px] leading-[1.6] text-[#4d4d4d] sm:text-[18px] lg:text-[20px]">
           <li *ngFor="let point of section.points">
             {{ point }}
           </li>
@@ -43,19 +40,19 @@
 
         <!-- SCOPE CHANGES SPECIAL CONTENT -->
         @if (section.heading === 'Revisions Policy') {
-          <h2 class="mb-1 mt-3 text-[12px] font-semibold text-[#7185e8] md:text-[13px]">
-            Scope Changes and Additional Work
+          <h2 class="mb-2 mt-6 text-[18px] font-medium leading-tight text-[#5f69ea] lg:text-[clamp(22px,2.4vw,32px)]">
+            Scope Changes &amp; Additional Work
           </h2>
 
-          <p class="mb-1 text-[11px] leading-[23px] text-[#555555] md:text-[12px]">
+          <p class="mb-1 text-[14px] leading-[1.6] text-[#4d4d4d] sm:text-[18px] lg:text-[20px]">
             The project scope will be clearly defined and agreed upon before the start of the project.
           </p>
 
-          <p class="mb-1 text-[11px] font-semibold leading-[23px] text-[#555555] md:text-[12px]">
+          <p class="mb-1 text-[14px] font-semibold leading-[1.6] text-[#4d4d4d] sm:text-[18px] lg:text-[20px]">
             Any request beyond the agreed scope may:
           </p>
 
-          <ul class="list-disc space-y-1 pl-[18px] text-[11px] leading-[23px] text-[#555555] md:text-[12px]">
+          <ul class="list-disc space-y-1 pl-[18px] text-[14px] leading-[1.6] text-[#4d4d4d] sm:text-[18px] lg:text-[20px]">
             <li>Impact project timelines</li>
             <li>Require additional cost estimation</li>
             <li>All scope changes will be evaluated, discussed, and approved before implementation.</li>
@@ -67,3 +64,4 @@
 
   </main>
 
+</div>

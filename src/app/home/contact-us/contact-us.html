@@ -1,38 +1,34 @@
 <div class="min-h-screen w-full overflow-hidden rounded-[28px] bg-white font-sans text-[#555555]">
 
- 
-
   <!-- MAIN CONTENT -->
-<main class="grid min-h-[80vh] translate-y-16 grid-cols-1 items-center gap-8 px-[2.1%] pb-10 lg:grid-cols-[55%_45%] lg:gap-0 lg:pb-16">
+  <main class="grid min-h-[80vh] translate-y-16 grid-cols-1 items-center gap-8 px-[2.1%] pb-10 lg:grid-cols-[55%_45%] lg:gap-0 lg:pb-16">
 
     <!-- LEFT IMAGE -->
     <section class="flex min-h-[500px] h-full items-center justify-center">
       <img
-  src="/imgcomponent/contact-us/rafiki.png"
-  alt="Customer support illustration"
-  class="h-auto w-full max-w-[850px] object-contain"
-/>
+        src="/imgcomponent/contact-us/rafiki.png"
+        alt="Customer support illustration"
+        class="h-auto w-full max-w-[850px] object-contain"
+      />
     </section>
 
     <!-- RIGHT CONTENT -->
     <section class="flex w-full flex-col justify-center px-4 lg:pl-6 lg:pr-[3.5%]">
 
       <h1 class="mb-4 text-[48px] font-bold leading-tight tracking-tight text-[#7185e8] md:text-[64px]">
-        Let's Talk...
+        Let's Connect !
       </h1>
 
       <p class="mb-10 max-w-[650px] text-[16px] leading-[26px] text-[#5b5b5b] md:text-[17px]">
-        "Let's Connect
-        <br />
         Have A Project, Question, Or Idea In Mind? Get In Touch With Us, And Let's
-        Explore How We Can Work Together."
+        Explore How We Can Work Together.
       </p>
 
       <!-- CONTACT FORM -->
       <form
         #contactForm="ngForm"
         (ngSubmit)="onSubmit(contactForm)"
-        class="flex w-full flex-col gap-[34px]"
+        class="flex w-full flex-col gap-5"
       >
 
         <!-- NAME -->
@@ -87,14 +83,29 @@
           </span>
         </div>
 
-        <!-- SEND BUTTON -->
-        <button
-          type="submit"
-          [disabled]="contactForm.invalid"
-          class="h-[62px] w-full rounded-[18px] bg-[#7185e8] text-[16px] font-medium text-white transition hover:bg-[#5e73d9] disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          Send
-        </button>
+        <!-- BUTTONS -->
+        <div class="flex w-full flex-col gap-4 sm:flex-row">
+
+          <!-- SEND BUTTON -->
+          <button
+            type="submit"
+            [disabled]="contactForm.invalid"
+            class="h-[62px] w-full rounded-[18px] bg-[#9ea6f5] text-[16px] font-medium text-white transition hover:bg-[#8a94ef] disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            Send
+          </button>
+
+          <!-- GET IN TOUCH BUTTON -->
+          <a
+            href="https://zcal.co/lms-support"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-[62px] w-full items-center justify-center rounded-[18px] bg-[#7185e8] text-[16px] font-medium text-white transition hover:bg-[#5e73d9]"
+          >
+            Get in Touch
+          </a>
+
+        </div>
 
         <!-- SUCCESS MESSAGE -->
         <p *ngIf="submitted" class="text-center text-sm font-medium text-green-600">
@@ -104,8 +115,5 @@
       </form>
 
     </section>
-     </main>
+  </main>
 </div>
-
-
-    
