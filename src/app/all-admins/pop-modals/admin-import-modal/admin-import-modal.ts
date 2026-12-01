@@ -17,6 +17,7 @@ export class AdminImportModal {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly closed = output<void>();
+  readonly cancelled = output<void>();
   /** Emitted once after at least one admin was imported, so the page can show a toast. */
   readonly imported = output<AdminImportResult>();
 
@@ -26,7 +27,12 @@ export class AdminImportModal {
   protected readonly result = signal<AdminImportResult | null>(null);
 
   protected close(): void {
-    if (!this.uploading()) this.closed.emit();
+    this.closed.emit();
+  }
+
+  protected cancel(): void {
+    this.cancelled.emit();
+    this.closed.emit();
   }
 
   protected pick(event: Event): void {

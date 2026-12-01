@@ -52,4 +52,5 @@ export function invoiceDownloadError(error: unknown): string {
   if (status === 404) return 'This invoice could not be found.';
   if (status === 401 || status === 403) return 'Please log in again to download your invoice.';
   return 'Could not download the invoice. Please try again.';
+  
 }

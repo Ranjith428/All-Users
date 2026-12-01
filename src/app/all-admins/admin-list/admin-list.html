@@ -9,7 +9,7 @@
 
       <!-- The dropdown overlays the table, so the page does not jump when it opens. -->
       <div class="relative h-9 w-[130px]">
-        <div class="absolute right-0 top-0 z-40 w-full overflow-hidden rounded-2xl bg-white text-center shadow-md" (click)="$event.stopPropagation()">
+        <div class="absolute right-0 top-0 z-10 w-full overflow-hidden rounded-2xl bg-white text-center shadow-md" (click)="$event.stopPropagation()">
           <button type="button" (click)="toggleBulk($event)" aria-haspopup="true" [attr.aria-expanded]="bulkOpen()"
                   class="flex h-9 w-full cursor-pointer items-center justify-center gap-2 text-xs focus-visible:outline-2 focus-visible:outline-[#4694A4]">
             Bulk Admin’s
@@ -97,7 +97,7 @@
                             <div class="mt-2 grid grid-cols-1 gap-1.5" [formGroup]="dates">
                               <label class="flex items-center justify-between gap-1 whitespace-nowrap">
                                 Start Date
-                                <input type="date" formControlName="start" class="w-[108px] rounded-full bg-white px-2 py-1 text-[10px] outline-none focus:ring-1 focus:ring-[#61b7c5]" />
+                                <input type="date" formControlName="start" [min]="today" class="w-[108px] rounded-full bg-white px-2 py-1 text-[10px] outline-none focus:ring-1 focus:ring-[#61b7c5]" />
                               </label>
                               <label class="flex items-center justify-between gap-1 whitespace-nowrap">
                                 End Date
@@ -147,13 +147,13 @@
     </section>
 
     @if (importOpen()) {
-      <app-admin-import-modal (closed)="importOpen.set(false)" (imported)="onImported($event)" />
+      <app-admin-import-modal (closed)="importOpen.set(false)" (cancelled)="onImportCancelled()" (imported)="onImported($event)" />
     }
 
     <!-- Always in the DOM so screen readers announce new messages. -->
     <div role="status" aria-live="polite">
       @if (toast()) {
-        <div class="al-pop fixed right-8 top-24 z-50 rounded-xl bg-[#2f6f7c] px-5 py-3 text-sm text-white shadow-lg">{{ toast() }}</div>
+        <div class="al-pop fixed left-1/2 top-24 z-50 -translate-x-1/2 rounded-xl px-5 py-3 text-sm text-white shadow-lg" [style.background-color]="toastError() ? '#dc2626' : '#44a1b3'" [attr.role]="toastError() ? 'alert' : 'status'">{{ toast() }}</div>
       }
     </div>
   </main>

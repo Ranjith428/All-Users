@@ -44,6 +44,8 @@ export class AdminList implements OnInit {
   protected readonly pendingAction = signal<RowAction | null>(null);
   protected readonly saving = signal(false);
   protected readonly toast = signal('');
+  protected readonly toastError = signal(false);
+  protected readonly today = this.localDateValue();
 
   protected readonly dates = new FormGroup({
     start: new FormControl('', { nonNullable: true }),
@@ -88,6 +90,11 @@ export class AdminList implements OnInit {
 
   protected onImported(result: AdminImportResult): void {
     this.notify(`${result.imported} admin(s) imported`);
+  }
+
+  protected onImportCancelled(): void {
+    this.toastError.set(true);
+    this.notify('Admin import cancelled.');
   }
 
   protected exportCsv(): void {
@@ -166,7 +173,7 @@ export class AdminList implements OnInit {
             this.selected.update((s) => new Set([...s].filter((id) => id !== admin.id)));
             this.done(`${admin.username} was deleted`);
           },
-          error: (e: HttpErrorResponse) => this.failed(e, 'Unable to delete the admin.'),
+          error: (e: HttpErrorResponse) => this.failed(e, 'Unable to delete the admin Please check your internet connection.'),
         });
       return;
     }
@@ -191,7 +198,7 @@ export class AdminList implements OnInit {
               ? `${admin.username} will be suspended from ${start} to ${end}`
               : `${admin.username} is now ${row.status.toLowerCase()}`,
           ),
-        error: (e: HttpErrorResponse) => this.failed(e, 'Unable to update the admin.'),
+        error: (e: HttpErrorResponse) => this.failed(e, 'Unable to update the admin Please check your internet connection.'),
       });
   }
 
@@ -199,7 +206,7 @@ export class AdminList implements OnInit {
     this.api
       .load(more)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to load admins.')) });
+      .subscribe({ error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to load admins Please check your internet connection.')) });
   }
 
   /** Opens the menu upwards when there is not enough room below the clicked button. */
@@ -229,8 +236,17 @@ export class AdminList implements OnInit {
       : fallback;
   }
 
+   private localDateValue(): string {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   private notify(message: string): void {
     clearTimeout(this.toastTimer);
+    if (message !== 'Admin import cancelled.') this.toastError.set(false);
     this.toast.set(message);
     this.toastTimer = setTimeout(() => this.toast.set(''), 3200);
   }

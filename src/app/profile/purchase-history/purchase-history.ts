@@ -17,6 +17,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseHistory {
+  
   private readonly api = inject(PurchaseHistoryService);
   private readonly destroyRef = inject(DestroyRef);
 
