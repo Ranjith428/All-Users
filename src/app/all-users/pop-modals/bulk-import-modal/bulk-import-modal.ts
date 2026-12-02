@@ -23,6 +23,7 @@ export class BulkImportModal {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly closed = output<void>();
+  readonly cancelled = output<void>();
   /** Emitted once after at least one user was imported, so the page can show a toast. */
   readonly imported = output<ImportResult>();
 
@@ -46,6 +47,11 @@ export class BulkImportModal {
     if (!this.uploading()) this.close();
   }
 
+  protected cancel(): void {
+    this.cancelled.emit();
+    this.close();
+  }
+
   protected async pick(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const f = input.files?.[0] ?? null;
@@ -64,7 +70,10 @@ export class BulkImportModal {
 
     try {
       const copy = await readExcelFile(f);
-      if (pickId === this.pickId) this.file.set(copy);
+      if (pickId !== this.pickId) return;
+      if (pickId === this.pickId) {
+        this.file.set(copy);
+      }
     } catch {
       if (pickId === this.pickId) this.error.set(UNREADABLE_FILE_MESSAGE);
     }

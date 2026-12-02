@@ -28,7 +28,7 @@
       <span class="min-w-0 flex-1 truncate text-right text-xs text-[#8a8a8a]">{{ file()?.name ?? '' }}</span>
       @if (file()) {
         <button type="button" (click)="clear()" [disabled]="submitting()" aria-label="Remove file"
-                class="cursor-pointer text-xs text-[#F7635B]">✕</button>
+                class="cursor-pointer text-xs text-[#F7635B]">?</button>
       }
       <input id="bulk-delete-file" #fi type="file" class="sr-only" (change)="pick($event)"
              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
@@ -70,7 +70,7 @@
       </button>
       <button type="button" (click)="upload()" [disabled]="!file() || submitting()"
               class="h-11 w-36 cursor-pointer rounded-xl bg-[#F7635B] text-sm text-white transition hover:bg-[#e5544c] disabled:cursor-not-allowed disabled:opacity-50">
-        {{ submitting() ? 'Please wait…' : 'Delete' }}
+        {{ submitting() ? 'Please wait�' : 'Delete' }}
       </button>
     </div>
   </section>

@@ -102,8 +102,10 @@
                           </label>
                           <div class="um-fold mt-2 grid grid-cols-2 gap-1" [class.um-fold-open]="pendingAction() === 'suspend'" [formGroup]="dates">
                             <input type="date" formControlName="start" aria-label="Suspend start date"
+                                   [min]="minSuspendDate"
                                    class="min-w-0 rounded-full bg-white px-2 py-1 text-[8px] outline-none focus:ring-1 focus:ring-[#61b7c5]" />
                             <input type="date" formControlName="end" aria-label="Suspend end date"
+                                   [min]="dates.controls.start.value || minSuspendDate"
                                    class="min-w-0 rounded-full bg-white px-2 py-1 text-[8px] outline-none focus:ring-1 focus:ring-[#61b7c5]" />
                           </div>
                         </div>
@@ -139,7 +141,7 @@
     </section>
 
     @if (importOpen()) {
-      <app-bulk-import-modal (closed)="importOpen.set(false)" (imported)="onImported($event)" />
+      <app-bulk-import-modal (closed)="importOpen.set(false)" (cancelled)="onImportCancelled()" (imported)="onImported($event)" />
     }
 
     @if (enrollMode(); as mode) {
@@ -152,7 +154,9 @@
     }
 
     @if (toast()) {
-      <div class="um-pop fixed right-8 top-24 z-50 rounded-xl bg-[#61b7c5] px-5 py-3 text-sm text-white shadow-lg" role="status">{{ toast() }}</div>
+      <div class="um-pop fixed left-1/2 top-24 z-50 -translate-x-1/2 rounded-xl px-5 py-3 text-sm text-white shadow-lg"
+           [style.background-color]="toastError() ? '#dc2626' : '#61b7c5'"
+           [attr.role]="toastError() ? 'alert' : 'status'">{{ toast() }}</div>
     }
   </main>
 </div>

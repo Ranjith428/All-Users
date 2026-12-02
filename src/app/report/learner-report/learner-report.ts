@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { ReportService } from '../../services/report.service';
@@ -41,6 +41,10 @@ interface LearnerReportRow {
 })
 export class LearnerReport implements OnInit {
   private readonly reportService = inject(ReportService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly networkErrorMessage =
+    'Unable to load the Learner Report. Please check your internet connection and try again.';
 
   /* -------------------------------------------------------
      State
@@ -107,7 +111,36 @@ export class LearnerReport implements OnInit {
      Lifecycle
   ------------------------------------------------------- */
   ngOnInit(): void {
+    this.watchNetworkStatus();
     this.loadLearnerReports();
+  }
+
+  /* -------------------------------------------------------
+     Network status (shows error immediately when internet goes off)
+  ------------------------------------------------------- */
+  private watchNetworkStatus(): void {
+    const onOffline = () => {
+      this.exportDropdownOpen.set(false);
+      this.errorMessage.set(this.networkErrorMessage);
+    };
+    const onOnline = () => {
+      // Remove only the network error; keep any other error message.
+      if (this.errorMessage() === this.networkErrorMessage) {
+        this.errorMessage.set(null);
+      }
+    };
+
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    });
+
+    // Already offline when the page opens.
+    if (!navigator.onLine) {
+      onOffline();
+    }
   }
 
   /* -------------------------------------------------------
@@ -115,6 +148,10 @@ export class LearnerReport implements OnInit {
   ------------------------------------------------------- */
   loadLearnerReports(): void {
     if (this.loading()) {
+      return;
+    }
+    if (!navigator.onLine) {
+      this.errorMessage.set(this.networkErrorMessage);
       return;
     }
     this.loading.set(true);
@@ -184,10 +221,8 @@ export class LearnerReport implements OnInit {
     this.loading.set(false);
     const httpError = error as HttpErrorResponse;
 
-    if (httpError?.status === 0) {
-      this.errorMessage.set(
-        'Unable to load the Learner Report. Please check your internet connection and try again.',
-      );
+    if (httpError?.status === 0 || !navigator.onLine) {
+      this.errorMessage.set(this.networkErrorMessage);
       return;
     }
     if (httpError?.status === 401) {
@@ -242,6 +277,11 @@ export class LearnerReport implements OnInit {
      Export Dropdown
   ------------------------------------------------------- */
   toggleExportDropdown(): void {
+    // Export is not allowed while an error message is showing.
+    if (this.errorMessage()) {
+      this.exportDropdownOpen.set(false);
+      return;
+    }
     this.exportDropdownOpen.update(value => !value);
     this.filterDropdownOpen.set(false);
   }
@@ -250,19 +290,25 @@ export class LearnerReport implements OnInit {
      Export Report
   ------------------------------------------------------- */
   exportReport(format: ExportFormat): void {
+    // Export is not allowed while an error message is showing.
+    if (this.errorMessage()) {
+      this.exportDropdownOpen.set(false);
+      return;
+    }
     if (this.loading() || this.filteredRows().length === 0) {
       return;
     }
+    this.exportDropdownOpen.set(false);
     try {
-      const reportRows = this.filteredRows();
+      // Uses the already-loaded rows. No API request.
+      const reportRows = [...this.filteredRows()];
       if (format === 'csv') {
         this.exportCsv(reportRows);
       } else {
         this.exportExcel(reportRows);
       }
-      this.exportDropdownOpen.set(false);
-      this.errorMessage.set(null);
-    } catch {
+    } catch (error) {
+      console.error('Learner Report export failed', error);
       this.errorMessage.set('Unable to export the Learner Report. Please try again.');
     }
   }
@@ -319,7 +365,7 @@ export class LearnerReport implements OnInit {
   }
 
   private escapeCsv(value: string | number): string {
-    const text = String(value);
+    const text = String(value ?? '');
     return `"${text.replace(/"/g, '""')}"`;
   }
 
@@ -329,7 +375,9 @@ export class LearnerReport implements OnInit {
   ------------------------------------------------------- */
   private exportExcel(data: LearnerReportRow[]): void {
     const escapeXml = (value: string | number): string =>
-      String(value)
+      String(value ?? '')
+        // remove characters that are illegal in XML 1.0
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -342,44 +390,26 @@ export class LearnerReport implements OnInit {
       .map((row, index) => {
         const cells = row
           .map(value => {
-            const numeric = typeof value === 'number';
-            return `
-          <Cell>
-            <Data ss:Type="${numeric ? 'Number' : 'String'}">
-              ${escapeXml(value)}
-            </Data>
-          </Cell>
-        `;
+            const numeric = typeof value === 'number' && Number.isFinite(value);
+            // No extra spaces/new lines inside <Data>, otherwise they end up in the cell value.
+            return `<Cell><Data ss:Type="${numeric ? 'Number' : 'String'}">${escapeXml(value)}</Data></Cell>`;
           })
           .join('');
 
-        return `
-        <Row ss:StyleID="${index === 0 ? 'Header' : 'Normal'}">
-          ${cells}
-        </Row>
-      `;
+        return `<Row ss:StyleID="${index === 0 ? 'Header' : 'Normal'}">${cells}</Row>`;
       })
       .join('');
 
-    const excelXml = `<?xml version="1.0"?>
-      <?mso-application progid="Excel.Sheet"?>
-      <Workbook
-        xmlns="urn:schemas-microsoft-com:office:spreadsheet"
-        xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-        <Styles>
-          <Style ss:ID="Header">
-            <Font ss:Bold="1"/>
-            <Interior ss:Color="#DDEFF2" ss:Pattern="Solid"/>
-          </Style>
-          <Style ss:ID="Normal"/>
-        </Styles>
-        <Worksheet ss:Name="Learner Report">
-          <Table>
-            ${xmlRows}
-          </Table>
-        </Worksheet>
-      </Workbook>
-    `;
+    const excelXml =
+      `<?xml version="1.0" encoding="UTF-8"?>` +
+      `<?mso-application progid="Excel.Sheet"?>` +
+      `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
+      `<Styles>` +
+      `<Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DDEFF2" ss:Pattern="Solid"/></Style>` +
+      `<Style ss:ID="Normal"/>` +
+      `</Styles>` +
+      `<Worksheet ss:Name="Learner Report"><Table>${xmlRows}</Table></Worksheet>` +
+      `</Workbook>`;
 
     const blob = new Blob([excelXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
     this.downloadFile(blob, 'learner-report.xls');
@@ -396,7 +426,8 @@ export class LearnerReport implements OnInit {
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+    // Revoke later; revoking immediately can cancel the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   /* -------------------------------------------------------

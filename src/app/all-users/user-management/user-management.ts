@@ -40,11 +40,13 @@ export class UserManagement implements OnInit {
   protected readonly enrollMode = signal<'enroll' | 'unenroll' | null>(null);
   protected readonly deleteOpen = signal(false);
   protected readonly toast = signal('');
+  protected readonly toastError = signal(false);
 
   protected readonly dates = new FormGroup({
     start: new FormControl('', { nonNullable: true }),
     end: new FormControl('', { nonNullable: true }),
   });
+  protected readonly minSuspendDate = this.formatDateInputValue(new Date());
 
   protected readonly allSelected = computed(
     () => this.users().length > 0 && this.selected().size === this.users().length,
@@ -96,7 +98,7 @@ export class UserManagement implements OnInit {
     this.api
       .load()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to load users.')) });
+      .subscribe({ error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to load users Please check your internet connection.')) });
   }
 
   /** Used by unsavedChangesGuard (guards/role.guard.ts) and the browser refresh/close warning. */
@@ -209,7 +211,7 @@ export class UserManagement implements OnInit {
             this.notify(`${user.username} was deleted`);
             this.discard();
           },
-          error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to delete the user.')),
+          error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to delete the user Please check your internet connection.')),
         });
       return;
     }
@@ -221,6 +223,10 @@ export class UserManagement implements OnInit {
     if (status === 'Suspended') {
       if (!start || !end) {
         this.notify('Select the suspension start and end dates');
+        return;
+      }
+      if (start < this.minSuspendDate || end < this.minSuspendDate) {
+        this.notify('Suspension dates cannot be in the past');
         return;
       }
       if (end < start) {
@@ -237,7 +243,7 @@ export class UserManagement implements OnInit {
           this.notify(`${user.username} is now ${status.toLowerCase()}`);
           this.discard();
         },
-        error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to update the user.')),
+        error: (e: HttpErrorResponse) => this.notify(this.errorText(e, 'Unable to update the user Please check your internet connection.')),
       });
   }
 
@@ -296,6 +302,10 @@ export class UserManagement implements OnInit {
     this.notify(`${r.imported} user(s) imported`);
   }
 
+  protected onImportCancelled(): void {
+    this.notify('Users import cancelled.', true);
+  }
+
   private errorText(error: HttpErrorResponse, fallback: string): string {
     const message: unknown = error?.error?.message;
     return error.status >= 400 && error.status < 500 && typeof message === 'string' && message.length <= 200
@@ -303,9 +313,17 @@ export class UserManagement implements OnInit {
       : fallback;
   }
 
-  private notify(message: string): void {
+  private notify(message: string, isError = false): void {
     clearTimeout(this.toastTimer);
+    this.toastError.set(isError);
     this.toast.set(message);
     this.toastTimer = setTimeout(() => this.toast.set(''), 2600);
+  }
+
+  private formatDateInputValue(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

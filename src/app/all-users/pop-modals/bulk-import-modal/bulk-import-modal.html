@@ -62,7 +62,7 @@
     }
 
     <div class="mt-6 flex justify-center gap-3">
-      <button type="button" (click)="close()"
+      <button type="button" (click)="result() ? close() : cancel()"
               class="h-11 w-36 cursor-pointer rounded-xl bg-[#f0f0f0] text-sm text-[#505050] transition hover:bg-[#e6e6e6] disabled:opacity-50">
         {{ result() ? 'Close' : 'Cancel' }}
       </button>

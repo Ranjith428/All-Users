@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import JSZip from 'jszip';
 import { ReportService } from '../../services/report.service';
 import { CourseReportDto } from '../report.model';
 
@@ -40,6 +41,10 @@ interface CourseReportRow {
 })
 export class CourseReport implements OnInit {
   private readonly reportService = inject(ReportService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly networkErrorMessage =
+    'Unable to load the Course Report. Please check your internet connection and try again.';
 
   /* -------------------------------------------------------
      State
@@ -112,7 +117,36 @@ export class CourseReport implements OnInit {
      Lifecycle
   ------------------------------------------------------- */
   ngOnInit(): void {
+    this.watchNetworkStatus();
     this.loadCourseReports();
+  }
+
+  /* -------------------------------------------------------
+     Network status (shows error immediately when internet goes off)
+  ------------------------------------------------------- */
+  private watchNetworkStatus(): void {
+    const onOffline = () => {
+      this.exportDropdownOpen.set(false);
+      this.errorMessage.set(this.networkErrorMessage);
+    };
+    const onOnline = () => {
+      // Remove only the network error; keep any other error message.
+      if (this.errorMessage() === this.networkErrorMessage) {
+        this.errorMessage.set(null);
+      }
+    };
+
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    });
+
+    // Already offline when the page opens.
+    if (!navigator.onLine) {
+      onOffline();
+    }
   }
 
   /* -------------------------------------------------------
@@ -120,6 +154,10 @@ export class CourseReport implements OnInit {
   ------------------------------------------------------- */
   loadCourseReports(): void {
     if (this.loading()) {
+      return;
+    }
+    if (!navigator.onLine) {
+      this.errorMessage.set(this.networkErrorMessage);
       return;
     }
     this.loading.set(true);
@@ -160,10 +198,8 @@ export class CourseReport implements OnInit {
     this.loading.set(false);
     const httpError = error as HttpErrorResponse;
 
-    if (httpError?.status === 0) {
-      this.errorMessage.set(
-        'Unable to load the Course Report. Please check your internet connection and try again.',
-      );
+    if (httpError?.status === 0 || !navigator.onLine) {
+      this.errorMessage.set(this.networkErrorMessage);
       return;
     }
     if (httpError?.status === 401) {
@@ -217,6 +253,11 @@ export class CourseReport implements OnInit {
      Export Dropdown
   ------------------------------------------------------- */
   toggleExportDropdown(): void {
+    // Export is not allowed while an error message is showing.
+    if (this.errorMessage()) {
+      this.exportDropdownOpen.set(false);
+      return;
+    }
     this.exportDropdownOpen.update(value => !value);
     this.filterDropdownOpen.set(false);
   }
@@ -224,19 +265,26 @@ export class CourseReport implements OnInit {
   /* -------------------------------------------------------
      Export Report
   ------------------------------------------------------- */
-  exportReport(format: ExportFormat): void {
+  async exportReport(format: ExportFormat): Promise<void> {
+    // Export is not allowed while an error message is showing.
+    if (this.errorMessage()) {
+      this.exportDropdownOpen.set(false);
+      return;
+    }
     if (this.loading() || this.filteredRows().length === 0) {
       return;
     }
+    this.exportDropdownOpen.set(false);
     try {
-      const reportRows = this.filteredRows();
+      // Uses the already-loaded rows. No API request.
+      const reportRows = [...this.filteredRows()];
       if (format === 'csv') {
         this.exportCsv(reportRows);
       } else {
-        this.exportExcel(reportRows);
+        await this.exportExcel(reportRows);
       }
-      this.exportDropdownOpen.set(false);
-    } catch {
+    } catch (error) {
+      console.error('Course Report export failed', error);
       this.errorMessage.set('Unable to export the Course Report. Please try again.');
     }
   }
@@ -291,17 +339,18 @@ export class CourseReport implements OnInit {
   }
 
   private escapeCsv(value: string | number): string {
-    const text = String(value);
+    const text = String(value ?? '');
     return `"${text.replace(/"/g, '""')}"`;
   }
 
   /* -------------------------------------------------------
      Excel Export
-     Excel-compatible Spreadsheet XML
   ------------------------------------------------------- */
-  private exportExcel(data: CourseReportRow[]): void {
+  private async exportExcel(data: CourseReportRow[]): Promise<void> {
     const escapeXml = (value: string | number): string =>
-      String(value)
+      String(value ?? '')
+        // remove characters that are illegal in XML 1.0
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -310,46 +359,37 @@ export class CourseReport implements OnInit {
 
     const tableRows = [this.exportHeaders, ...data.map(row => this.getExportValues(row))];
 
-    const xmlRows = tableRows
-      .map((row, index) => {
-        const cells = row
-          .map(value => {
-            const numeric = typeof value === 'number';
-            return `
-          <Cell>
-            <Data ss:Type="${numeric ? 'Number' : 'String'}">
-              ${escapeXml(value)}
-            </Data>
-          </Cell> `;
-          })
-          .join('');
+    const columnName = (index: number): string => {
+      let name = '';
+      for (let value = index + 1; value > 0; value = Math.floor((value - 1) / 26)) {
+        name = String.fromCharCode(65 + ((value - 1) % 26)) + name;
+      }
+      return name;
+    };
+    const worksheetRows = tableRows.map((row, rowIndex) => {
+      const cells = row.map((value, columnIndex) => {
+        const ref = `${columnName(columnIndex)}${rowIndex + 1}`;
+        if (typeof value === 'number') {
+          return Number.isFinite(value) ? `<c r="${ref}"><v>${value}</v></c>` : `<c r="${ref}"/>`;
+        }
+        return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+      }).join('');
+      return `<row r="${rowIndex + 1}">${cells}</row>`;
+    }).join('');
 
-        return `
-        <Row ss:StyleID="${index === 0 ? 'Header' : 'Normal'}">
-          ${cells}
-        </Row> `;
-      })
-      .join('');
+    const zip = new JSZip();
+    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`);
+    zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+    zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Course Report" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+    zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`);
+    zip.file('xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${worksheetRows}</sheetData></worksheet>`);
 
-    const excelXml = `<?xml version="1.0"?>
-      <?mso-application progid="Excel.Sheet"?>
-      <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-        <Styles>
-          <Style ss:ID="Header">
-            <Font ss:Bold="1"/>
-            <Interior ss:Color="#DDEFF2" ss:Pattern="Solid"/>
-          </Style>
-          <Style ss:ID="Normal"/>
-        </Styles>
-        <Worksheet ss:Name="Course Report">
-          <Table>
-            ${xmlRows}
-          </Table>
-        </Worksheet>
-      </Workbook> `;
-
-    const blob = new Blob([excelXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-    this.downloadFile(blob, 'course-report.xls');
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      compression: 'DEFLATE',
+    });
+    this.downloadFile(blob, 'course-report.xlsx');
   }
 
   /* -------------------------------------------------------
@@ -363,23 +403,21 @@ export class CourseReport implements OnInit {
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   /* -------------------------------------------------------
      Print Report
   ------------------------------------------------------- */
   printReport(): void {
+    // Print is not allowed while an error message is showing.
+    if (this.errorMessage()) {
+      return;
+    }
     if (this.loading() || this.filteredRows().length === 0) {
       return;
     }
     try {
-      const printWindow = window.open('', '_blank', 'width=1200,height=800');
-      if (!printWindow) {
-        this.errorMessage.set('Unable to print the Course Report. Please try again.');
-        return;
-      }
-
       const headers = [
         'Course',
         'Course Code',
@@ -393,7 +431,7 @@ export class CourseReport implements OnInit {
       ];
 
       const escapeHtml = (value: string | number): string =>
-        String(value)
+        String(value ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
@@ -420,7 +458,7 @@ export class CourseReport implements OnInit {
         )
         .join('');
 
-      printWindow.document.write(`
+      const printHtml = `
         <!DOCTYPE html>
         <html>
         <head>
@@ -439,22 +477,38 @@ export class CourseReport implements OnInit {
         <body>
           <h2>Course Report</h2>
           <table>
-            <thead>
-              <tr>${tableHead}</tr>
-            </thead>
-            <tbody>
-              ${tableBody}
-            </tbody>
+            <thead><tr>${tableHead}</tr></thead>
+            <tbody>${tableBody}</tbody>
           </table>
         </body>
-        </html>
-      `);
+        </html>`;
 
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.onload = () => {
-        printWindow.print();
-      };
+      // Hidden iframe: no popup blocker, no download, works offline.
+      const iframe = document.createElement('iframe');
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      document.body.appendChild(iframe);
+
+      const frameWindow = iframe.contentWindow;
+      const frameDocument = iframe.contentDocument ?? frameWindow?.document;
+      if (!frameWindow || !frameDocument) {
+        iframe.remove();
+        this.errorMessage.set('Unable to print the Course Report. Please try again.');
+        return;
+      }
+
+      const removeFrame = () => setTimeout(() => iframe.remove(), 500);
+      frameWindow.addEventListener('afterprint', removeFrame, { once: true });
+      setTimeout(() => iframe.remove(), 60000); // safety cleanup
+
+      frameDocument.open();
+      frameDocument.write(printHtml);
+      frameDocument.close();
+
+      setTimeout(() => {
+        frameWindow.focus();
+        frameWindow.print();
+      }, 250);
     } catch {
       this.errorMessage.set('Unable to print the Course Report. Please try again.');
     }
